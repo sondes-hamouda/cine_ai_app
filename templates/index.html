@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>FilmIA - Sprint 1 Texte</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            width: 80%;
+            margin: 30px auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1, h2 { color: #444; }
+        select, textarea, button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        button {
+            background-color: #1d4ed8;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover { background-color: #2563eb; }
+        #response { margin-top: 20px; }
+        pre { background: #eee; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>FilmIA - Génération Texte (Sprint 1)</h1>
+        
+        <form id="text-form">
+            <label for="action">Action :</label>
+            <select id="action" name="action">
+                <option value="chat">Chat</option>
+                <option value="idea">Idée de film</option>
+                <option value="scene">Scène</option>
+                <option value="rewrite">Réécrire</option>
+                <option value="correct">Corriger</option>
+            </select>
+            
+            <label for="message">Texte :</label>
+            <textarea id="message" name="message" rows="5" placeholder="Tape ton texte ici..."></textarea>
+            
+            <button type="submit">Envoyer</button>
+        </form>
+        
+        <div id="response">
+            <h2>Réponse :</h2>
+            <pre id="reply-text"></pre>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("text-form");
+            const replyEl = document.getElementById("reply-text");
+
+            form.addEventListener("submit", async function (e) {
+                e.preventDefault();
+
+                const action = document.getElementById("action").value;
+                const message = document.getElementById("message").value;
+
+                if (!message) {
+                    alert("Veuillez entrer un texte !");
+                    return;
+                }
+
+                try {
+                    const response = await fetch("/text/chat", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action, message })
+                    });
+                    
+                    const data = await response.json();
+                    replyEl.textContent = data.reply;
+                } catch (error) {
+                    console.error("Erreur API :", error);
+                    replyEl.textContent = "Erreur lors de la génération du texte.";
+                }
+            });
+        });
+    </script>
+</body>
+</html>

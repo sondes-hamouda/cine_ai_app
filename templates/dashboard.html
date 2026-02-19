@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>FilmIA Studio</title>
+
+<style>
+/* ===== Global ===== */
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+    display: flex;
+    height: 100vh;
+}
+
+/* ===== Sidebar ===== */
+.sidebar {
+    width: 250px;
+    background: #020617;
+    border-right: 1px solid #1f2933;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+}
+
+.sidebar h2 {
+    margin: 0 0 20px;
+    font-size: 18px;
+}
+
+.sidebar button {
+    background: #2563eb;
+    border: none;
+    color: white;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.sidebar button:hover {
+    background: #1d4ed8;
+}
+
+.sidebar button.active {
+    background: #22c55e;
+}
+
+/* ===== Chat zone ===== */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    padding: 15px 20px;
+    border-bottom: 1px solid #1f2933;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* ===== Messages ===== */
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.message {
+    max-width: 70%;
+    margin-bottom: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    line-height: 1.5;
+}
+
+.user {
+    background: #1f2937;
+    margin-left: auto;
+}
+
+.ai {
+    background: #111827;
+    border: 1px solid #1f2933;
+}
+
+/* ===== Input ===== */
+.input-area {
+    display: flex;
+    padding: 15px;
+    border-top: 1px solid #1f2933;
+    background: #020617;
+}
+
+input {
+    flex: 1;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    background: #111827;
+    color: white;
+}
+
+button.send {
+    margin-left: 10px;
+    padding: 12px 16px;
+    background: #2563eb;
+    border: none;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button.send:hover {
+    background: #1d4ed8;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h2>🎬 FilmIA Studio</h2>
+
+    <button onclick="setMode('chat', event)" class="active">Chat</button>
+    <button onclick="setMode('idea', event)">Idée film</button>
+    <button onclick="setMode('scene', event)">Créer scène</button>
+    <button onclick="setMode('rewrite', event)">Réécriture</button>
+</div>
+
+<!-- Main -->
+<div class="main">
+    <div class="header">
+        Assistant Cinéma IA — Mode :
+        <span id="modeLabel">chat</span>
+    </div>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="input-area">
+        <input id="userInput" placeholder="Écris ta scène ou idée...">
+        <button class="send" onclick="sendMessage()">Envoyer</button>
+    </div>
+</div>
+
+<script>
+let mode = "chat";
+
+/* changer mode */
+function setMode(m, event) {
+    mode = m;
+    document.getElementById("modeLabel").innerText = m;
+
+    document.querySelectorAll(".sidebar button")
+        .forEach(b => b.classList.remove("active"));
+
+    event.target.classList.add("active");
+}
+
+/* afficher message */
+function addMessage(text, type) {
+    const chat = document.getElementById("chat");
+
+    const div = document.createElement("div");
+    div.className = "message " + type;
+    div.innerText = text;
+
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+/* envoyer message */
+async function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    addMessage(text, "user");
+    input.value = "";
+
+    try {
+        const res = await fetch("/text/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                action: mode,
+                message: text
+            })
+        });
+
+        const data = await res.json();
+
+        addMessage(
+            data.refined_text || data.reply || "Erreur IA",
+            "ai"
+        );
+
+    } catch {
+        addMessage("Erreur connexion serveur", "ai");
+    }
+}
+
+/* entrer pour envoyer */
+document.getElementById("userInput")
+    .addEventListener("keypress", e => {
+        if (e.key === "Enter") sendMessage();
+    });
+</script>
+
+</body>
+</html>
